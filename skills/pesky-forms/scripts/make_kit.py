@@ -22,6 +22,7 @@ SCRIPT = '''#!/usr/bin/env python3
    in "From your profile" fill from your profile when you leave them empty; type blank to
    keep one of them empty.
 2. Save it as CSV again. In Numbers: File > Export To > CSV, and save it over the same file.
+   In Excel: choose "CSV UTF-8".
    Keep it on this Mac: an online spreadsheet would upload your answers.
 3. Run:  python3 fill-@@NAME@@.py          (add --child 2 for your second child, and so on)
    It checks the answers first (dates, digit counts, lengths, one choice per question) and
@@ -47,6 +48,7 @@ were left empty, never your answers. Needs: pypdf (and Pillow for a signature or
 import argparse
 import csv
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -63,7 +65,7 @@ def read_profile(path, child):
     """{key: value} from a Key,Value CSV; childN.x is also available as child.x for the chosen child."""
     if not path.exists():
         return {}
-    with open(path, newline="", encoding="utf-8-sig") as fh:
+    with open_csv(path) as fh:
         rows = {(r.get("Key") or "").strip(): (r.get("Value") or "").strip() for r in csv.DictReader(fh)}
     prefix = f"child{child}."
     rows.update({"child." + k[len(prefix):]: v for k, v in list(rows.items()) if k.startswith(prefix)})
@@ -76,9 +78,19 @@ def stop(lines, force_hint=True):
     sys.exit("Nothing was written." + (" Add --force to fill anyway." if force_hint else ""))
 
 
+def open_csv(path):
+    """The file's text for the csv module; stops when it isn't UTF-8, rather than guess at letters."""
+    try:
+        return io.StringIO(path.read_bytes().decode("utf-8-sig"), newline="")
+    except UnicodeDecodeError:
+        stop([f"{path.name} was saved in an older text format, so letters such as é can't be read safely. "
+              'Save it again: in Excel choose "CSV UTF-8", in Numbers choose File > Export To > CSV.'],
+             force_hint=False)
+
+
 def read_sheet(sheet):
     """{ID: answer}; stops on a sheet that lost its columns or repeats a row."""
-    with open(sheet, newline="", encoding="utf-8-sig") as fh:
+    with open_csv(sheet) as fh:
         reader = csv.DictReader(fh)
         missing = {"ID", "Your answer"} - set(reader.fieldnames or [])
         if missing:

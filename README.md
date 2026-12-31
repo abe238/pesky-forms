@@ -99,6 +99,7 @@ The first time, the skill sets up a small Python environment in `~/.pesky-forms/
    insurance. For more children, copy the `child1` rows as `child2`.
 3. Open `NAME-answers.csv`, answer what is new, and export it as CSV over the same file.
    Type `blank` in a row to keep it empty even when your profile has a value.
+   In Excel, save both files as "CSV UTF-8".
 4. In Terminal: `~/.pesky-forms/venv/bin/python fill-NAME.py`
 5. Open `NAME-filled.pdf` in Preview, check every answer, sign.
 

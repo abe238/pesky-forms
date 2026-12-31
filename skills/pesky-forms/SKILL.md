@@ -113,7 +113,8 @@ python3 -m venv ~/.pesky-forms/venv && ~/.pesky-forms/venv/bin/pip install -q py
       checkbox, type yes or leave it empty. Use an app on this Mac, not an online spreadsheet.
       Rows with a key in "From your profile" fill from your profile when left empty; type
       blank to keep one empty.
-   2. Save as CSV: in Numbers, File > Export To > CSV, saved over the same file.
+   2. Save as CSV: in Numbers, File > Export To > CSV, saved over the same file. In Excel,
+      choose "CSV UTF-8" (here and for the profile).
    3. First time only: copy this skill's `profile-template.csv` to `~/.pesky-forms/profile.csv`,
       fill in the Value column in Numbers, and export it as CSV over the same file. Every
       later form reuses it.
