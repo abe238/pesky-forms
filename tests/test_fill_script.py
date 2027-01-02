@@ -61,6 +61,42 @@ def sig_pdf(path, marks):
     w.write(path)
 
 
+def older_formats(d):
+    """A sheet or profile that isn't UTF-8 stops with advice on saving it again, and writes nothing."""
+    advice = ("was saved in an older text format, so letters such as é can't be read safely. Save it again: "
+              'in Excel choose "CSV UTF-8", in Numbers choose File > Export To > CSV.')
+    header = "Question,Your answer,How to answer,From your profile,ID\r\n"
+    accented = header + "Student's name,José Núñez,,,name\r\n"
+    out = d / "old.pdf"
+    odd = d / "odd {0} %s.csv"  # a file name is never a formatting pattern
+    sheet(d, zip="98101")
+    good = {p: p.read_bytes() for p in (d / "t-answers.csv", d / "profile.csv")}
+    for encoding in ("cp1252", "mac_roman", "utf-16"):
+        for path, text, args in (
+                (d / "t-answers.csv", accented, []),
+                (odd, header + "x,,,,name\r\n" * 2000 + "x,José,,,dob\r\n", [str(d / "t.pdf"), str(odd)]),
+                (d / "profile.csv", "Key,Value\r\nchild1.full_name,José Núñez\r\n", [])):
+            path.write_bytes(text.encode(encoding))
+            for force in ([], ["--force"]):
+                code, said = run(d, *args, "--out", str(out), *force)
+                assert code != 0 and f"{path.name} {advice}" in said, said
+                assert "Traceback" not in said and "--force" not in said and "Jos" not in said, said
+                assert not out.exists() and not (d / ".old.pdf.sha256").exists(), "something was written"
+            if path.name == "profile.csv":
+                r = subprocess.run([sys.executable, str(SCRIPTS / "profile_keys.py"), str(path)],
+                                   capture_output=True, text=True)
+                assert r.returncode != 0 and f"{path.name} {advice}" in r.stderr, r.stderr
+                assert r.stdout == "" and "Traceback" not in r.stderr and "Jos" not in r.stderr, r.stderr
+            for p, data in good.items():
+                p.write_bytes(data)
+
+    for encoding in ("utf-8", "utf-8-sig"):  # accents in UTF-8, with or without a byte order mark, still fill
+        (d / "t-answers.csv").write_bytes(accented.encode(encoding))
+        code, said = run(d, "--out", str(out), "--force")
+        assert code == 0 and values(out)["name"] == "José Núñez", said
+        out.unlink()
+
+
 def main():
     d = Path(tempfile.mkdtemp())
     w = PdfWriter()
@@ -127,6 +163,9 @@ def main():
     sig_pdf(d / "signature.pdf", 1)
     code, out = run(d)
     assert code == 0 and "Using" in out, out
+
+    (d / "t-filled.pdf").unlink()
+    older_formats(d)
 
     shutil.rmtree(d)
     print("all fill-script checks passed")
